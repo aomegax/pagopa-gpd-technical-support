@@ -53,3 +53,21 @@ malformed IDs return `400`.
 Both the application OpenAPI and the APIM OpenAPI template include these operations.
 Deploying application code alone does not publish new APIM operations: the API infrastructure
 must also be updated through the normal delivery process. The existing gateway access policy applies.
+
+## Generate OpenAPI contracts
+
+Run from the repository root:
+
+```shell
+mvn -Dtest=OpenApiGenerationTest test
+```
+
+The test uses the daily and range controllers to generate both `openapi/openapi.json`
+and `infra/api/gpd-technical-support/v1/_openapi.json.tpl`. The APIM template differs
+only in its parameterized server URL (`https://${host}/gpd-technical-support`).
+The shared `springdoc.api-docs.version=OPENAPI_3_0` application setting also applies
+at runtime. Schema annotations on the response model preserve nullable dates.
+The generation fails before writing files if either range operation, the daily operation,
+the OpenAPI 3.0 dialect or the expected nullable date schemas are missing.
+Commit both generated files together with changes to controllers or API models;
+do not edit either contract manually.
