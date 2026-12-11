@@ -9,6 +9,7 @@ import org.springframework.context.ConfigurableApplicationContext;
 
 @Slf4j
 public final class ReconciliationRangeWorkerLauncher {
+  private static final int ERROR = 1;
   public static final String MODE_ARGUMENT = "--reconciliation-range-worker";
 
   private ReconciliationRangeWorkerLauncher() {}
@@ -30,16 +31,23 @@ public final class ReconciliationRangeWorkerLauncher {
       shutdown = new ReconciliationRangeWorkerShutdown(signal, properties.getShutdownGrace());
       hook = new Thread(shutdown::requestStopAndAwait, "range-worker-shutdown");
       Runtime.getRuntime().addShutdownHook(hook);
-      return context.getBean(ReconciliationRangeWorkerProcess.class).execute(signal);
+      return executeWorker(context, signal);
     } catch (RuntimeException error) {
-      log.error("Range worker could not start or close its isolated context", error);
-      return ReconciliationRangeWorkerProcess.ERROR;
+      log.error("Range worker failed during startup, execution or shutdown", error);
+      return ERROR;
     } finally {
       if (shutdown != null) {
         shutdown.finished();
       }
       removeHook(hook);
     }
+  }
+
+  static int executeWorker(
+      ConfigurableApplicationContext context,
+      ReconciliationRangeStopSignal signal) {
+    context.getBean(ReconciliationRangeDispatcher.class).run(signal);
+    return 0;
   }
 
   private static void removeHook(Thread hook) {

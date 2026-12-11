@@ -1,5 +1,8 @@
 package it.gov.pagopa.gpd.technicalsupport.worker;
 
+import static it.gov.pagopa.gpd.technicalsupport.config.reconciliation.cosmos.CosmosBeanNames.RECONCILIATION_RANGE_RUNS_CONTAINER;
+
+import com.azure.cosmos.CosmosContainer;
 import it.gov.pagopa.gpd.technicalsupport.client.reconciliation.ReconciliationDailyApiClient;
 import it.gov.pagopa.gpd.technicalsupport.config.reconciliation.ReconciliationClockConfig;
 import it.gov.pagopa.gpd.technicalsupport.config.reconciliation.ReconciliationProperties;
@@ -16,16 +19,18 @@ import it.gov.pagopa.gpd.technicalsupport.service.reconciliation.key.Reconciliat
 import it.gov.pagopa.gpd.technicalsupport.service.reconciliation.mapper.ReconciliationDailyRunDocumentMapper;
 import it.gov.pagopa.gpd.technicalsupport.service.reconciliation.mapper.ReconciliationRangeDocumentFactory;
 import it.gov.pagopa.gpd.technicalsupport.service.reconciliation.reader.CosmosReconciliationDailyRunReader;
+import it.gov.pagopa.gpd.technicalsupport.service.reconciliation.reader.CosmosReconciliationRangeDiscovery;
 import it.gov.pagopa.gpd.technicalsupport.service.reconciliation.store.cosmos.CosmosReconciliationRangeCheckpointStore;
 import it.gov.pagopa.gpd.technicalsupport.service.reconciliation.store.cosmos.CosmosReconciliationRangeStore;
 import java.time.Clock;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Profile;
 
-/** Explicit worker graph: no component scan, web server, APD, BizEvents or GPD pay client. */
+/** Isolated persistent worker graph; no web server or payment-processing dependencies. */
 @Configuration(proxyBeanMethods = false)
 @Profile(ReconciliationRangeWorkerProperties.PROFILE)
 @EnableConfigurationProperties({ReconciliationRangeWorkerProperties.class,
@@ -69,8 +74,25 @@ public class ReconciliationRangeWorkerConfiguration {
   }
 
   @Bean
-  ReconciliationRangeWorkerProcess reconciliationRangeWorkerProcess(
-      CosmosReconciliationRangeStore store, ReconciliationRangeWorker worker) {
-    return new ReconciliationRangeWorkerProcess(properties, store, worker);
+  CosmosReconciliationRangeDiscovery reconciliationRangeDiscovery(
+      @Qualifier(RECONCILIATION_RANGE_RUNS_CONTAINER)
+      CosmosContainer container) {
+
+    return new CosmosReconciliationRangeDiscovery(container);
+  }
+
+  @Bean
+  ReconciliationRangeDispatcher reconciliationRangeDispatcher(
+      CosmosReconciliationRangeDiscovery discovery,
+      CosmosReconciliationRangeStore store,
+      ReconciliationRangeWorker worker) {
+
+    return new ReconciliationRangeDispatcher(
+        properties.getEnvironment(),
+        discovery,
+        store,
+        worker,
+        properties.getScanInterval(),
+        properties.getDiscoveryPageSize());
   }
 }

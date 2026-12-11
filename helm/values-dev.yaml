@@ -148,7 +148,7 @@ microservice-chart:
     envConfig: {JAVA_OPTS: "-XX:-UseBASE64Intrinsics"}
     envSecret: {}
 
-# On-demand range workers. Execution parameters are persisted in Cosmos.
+# Persistent range worker. Execution parameters are persisted in Cosmos.
 reconciliationRangeWorker:
   enabled: true
 
@@ -166,9 +166,10 @@ reconciliationRangeWorker:
   connectTimeout: "3s"
   requestTimeout: "15s"
   shutdownGrace: "30s"
+  scanInterval: "5s"
+  discoveryPageSize: 10
 
   terminationGracePeriodSeconds: 60
-  ttlSecondsAfterFinished: 86400
 
   resources:
     requests:
