@@ -4,7 +4,7 @@ microservice-chart:
   fullnameOverride: ""
   image:
     repository: ghcr.io/pagopa/pagopa-gpd-technical-support
-    tag: "0.0.9-4-PIDM-2546-reconciliation-range"
+    tag: "0.0.9-5-PIDM-2546-reconciliation-range"
     pullPolicy: Always
   startupProbe:
     create: true
@@ -147,20 +147,15 @@ microservice-chart:
       pullPolicy: Always
     envConfig: {JAVA_OPTS: "-XX:-UseBASE64Intrinsics"}
     envSecret: {}
-
 # Persistent range worker. Execution parameters are persisted in Cosmos.
 reconciliationRangeWorker:
   enabled: true
-
   # The worker image will use microservice-chart.image.
   serviceAccountName: "gps-workload-identity"
-
   existingConfigMap: "pagopa-gpd-technical-support-microservice-chart"
   existingSecret: "pagopa-gpd-technical-support-microservice-chart"
   cosmosKeySecretKey: "gpd-technical-support-reconciliation-cosmos-key"
-
   apiBaseUrl: "http://pagopa-gpd-technical-support-microservice-chart.gps.svc.cluster.local:8080"
-
   pollInterval: "5s"
   dailyTimeout: "24h"
   connectTimeout: "3s"
@@ -168,9 +163,7 @@ reconciliationRangeWorker:
   shutdownGrace: "30s"
   scanInterval: "5s"
   discoveryPageSize: 10
-
   terminationGracePeriodSeconds: 60
-
   resources:
     requests:
       cpu: "250m"
@@ -178,11 +171,9 @@ reconciliationRangeWorker:
     limits:
       cpu: "500m"
       memory: "768Mi"
-
   podSecurityContext:
     seccompProfile:
       type: RuntimeDefault
-
   securityContext:
     allowPrivilegeEscalation: false
     readOnlyRootFilesystem: false
